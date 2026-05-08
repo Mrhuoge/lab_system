@@ -1,0 +1,182 @@
+### 新增设备
+POST http://localhost:8080/device
+Content-Type: application/json
+
+{
+  "assetNumber": "EQ-001",
+  "name": "Oscilloscope",
+  "model": "TDS2024",
+  "manufacturer": "Tektronix",
+  "purchaseDate": "2026-04-06",
+  "status": "IDLE",
+  "specifications": "200MHz"
+}
+
+### 新增第二台设备
+POST http://localhost:8080/device
+Content-Type: application/json
+
+{
+  "assetNumber": "EQ-002",
+  "name": "Signal Generator",
+  "model": "AFG1062",
+  "manufacturer": "Tektronix",
+  "purchaseDate": "2026-04-01",
+  "status": "IN_USE",
+  "specifications": "60MHz"
+}
+
+### 查询全部设备
+GET http://localhost:8080/device
+
+### 按 ID 查询设备
+GET http://localhost:8080/device/id/1
+
+### 按资产编号查询设备
+GET http://localhost:8080/device/asset/EQ-001
+
+### 按状态查询设备
+GET http://localhost:8080/device/status/IDLE
+
+### 按名称模糊查询设备
+GET http://localhost:8080/device/search?name=scope
+
+### 设备统计
+GET http://localhost:8080/device/stats
+
+### 管理员仪表盘统计
+GET http://localhost:8080/admin/stats
+
+### 设备借用次数排行
+GET http://localhost:8080/admin/stats/devices/borrow-count
+
+### 用户借用次数排行
+GET http://localhost:8080/admin/stats/users/borrow-count
+
+### 修改设备
+PUT http://localhost:8080/device/1
+Content-Type: application/json
+
+{
+  "assetNumber": "EQ-001",
+  "name": "Digital Oscilloscope",
+  "model": "TDS2024C",
+  "manufacturer": "Tektronix",
+  "purchaseDate": "2026-04-06",
+  "status": "IDLE",
+  "specifications": "200MHz updated"
+}
+
+### 删除设备
+DELETE http://localhost:8080/device/2
+
+### 测试参数校验失败
+POST http://localhost:8080/device
+Content-Type: application/json
+
+{
+  "assetNumber": "",
+  "name": "",
+  "model": "X",
+  "manufacturer": "Y",
+  "purchaseDate": null,
+  "status": null,
+  "specifications": "test"
+}
+
+### 测试资产编号重复
+POST http://localhost:8080/device
+Content-Type: application/json
+
+{
+  "assetNumber": "EQ-001",
+  "name": "Duplicate Device",
+  "model": "D-01",
+  "manufacturer": "Test",
+  "purchaseDate": "2026-04-06",
+  "status": "IDLE",
+  "specifications": "duplicate"
+}
+
+### 提交领用申请
+POST http://localhost:8080/borrow-record
+Content-Type: application/json
+
+{
+  "deviceId": 5,
+  "borrowerId": 1,
+  "borrowReason": "Course experiment",
+  "borrowDate": "2026-04-06"
+}
+
+### 查询全部领用记录
+GET http://localhost:8080/borrow-record
+
+### 按状态查询领用记录
+GET http://localhost:8080/borrow-record/status/PENDING
+
+### 按用户查询领用记录
+GET http://localhost:8080/borrow-record/user/1
+
+### 按 ID 查询领用记录
+GET http://localhost:8080/borrow-record/id/3
+
+### 批准领用申请
+PUT http://localhost:8080/borrow-record/id/3/approve
+
+### 拒绝领用申请
+PUT http://localhost:8080/borrow-record/id/2/reject
+
+### 归还设备
+PUT http://localhost:8080/borrow-record/id/3/return
+
+### 新增用户
+POST http://localhost:8080/user
+Content-Type: application/json
+
+{
+  "username": "admin01",
+  "password": "123456",
+  "realName": "System Admin",
+  "email": "admin01@example.com",
+  "role": "ADMIN"
+}
+
+### 新增第二个用户
+POST http://localhost:8080/user
+Content-Type: application/json
+
+{
+  "username": "student01",
+  "password": "123456",
+  "realName": "Student One",
+  "email": "student01@example.com",
+  "role": "STUDENT"
+}
+
+### 查询全部用户
+GET http://localhost:8080/user
+
+### 按 ID 查询用户
+GET http://localhost:8080/user/id/1
+
+### 按用户名查询用户
+GET http://localhost:8080/user/username/admin01
+
+### 按角色查询用户
+GET http://localhost:8080/user/role/STUDENT
+
+### 修改用户
+PUT http://localhost:8080/user/id/1
+Content-Type: application/json
+
+{
+  "username": "admin01",
+  "password": "654321",
+  "realName": "Main Admin",
+  "email": "admin01@example.com",
+  "role": "ADMIN"
+}
+
+### 删除用户
+DELETE http://localhost:8080/user/id/2

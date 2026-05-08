@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab System Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="page-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-mark">LS</span>
+            <div>
+                <h1>Lab System</h1>
+                <p>实验室设备管理演示台</p>
+            </div>
+        </div>
+
+        <nav class="nav-links">
+            <a href="#overview">系统总览</a>
+            <a href="#device-panel">设备管理</a>
+            <a href="#user-panel">用户管理</a>
+            <a href="#borrow-panel">领用流程</a>
+        </nav>
+
+        <section class="side-card">
+            <h2>演示建议</h2>
+            <p>先新增用户和设备，再提交领用申请，然后审批与归还。</p>
+        </section>
+    </aside>
+
+    <main class="content">
+        <section class="hero" id="overview">
+            <div>
+                <p class="eyebrow">Graduation Project Demo</p>
+                <h2>实验室设备管理系统</h2>
+                <p class="hero-copy">单页演示界面直接调用后端 REST API，展示设备、用户、领用流程与管理员统计。</p>
+            </div>
+            <button class="primary-button" id="refreshAllButton" type="button">刷新全部数据</button>
+        </section>
+
+        <section class="stats-grid" id="statsGrid">
+            <article class="stat-card">
+                <span>设备总数</span>
+                <strong id="deviceCount">-</strong>
+            </article>
+            <article class="stat-card">
+                <span>用户总数</span>
+                <strong id="userCount">-</strong>
+            </article>
+            <article class="stat-card">
+                <span>申请总数</span>
+                <strong id="borrowRecordCount">-</strong>
+            </article>
+            <article class="stat-card">
+                <span>待审批</span>
+                <strong id="pendingBorrowCount">-</strong>
+            </article>
+            <article class="stat-card">
+                <span>已批准</span>
+                <strong id="approvedBorrowCount">-</strong>
+            </article>
+            <article class="stat-card">
+                <span>已归还</span>
+                <strong id="returnedBorrowCount">-</strong>
+            </article>
+        </section>
+
+        <section class="panel-grid">
+            <section class="panel" id="device-panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Device</p>
+                        <h3>设备管理</h3>
+                    </div>
+                    <button class="ghost-button" id="refreshDevicesButton" type="button">刷新设备</button>
+                </div>
+
+                <form class="form-grid" id="deviceForm">
+                    <input name="assetNumber" placeholder="资产编号" required>
+                    <input name="name" placeholder="设备名称" required>
+                    <input name="model" placeholder="型号">
+                    <input name="manufacturer" placeholder="制造商">
+                    <input name="purchaseDate" type="date" required>
+                    <select name="status" required>
+                        <option value="IDLE">IDLE</option>
+                        <option value="IN_USE">IN_USE</option>
+                        <option value="FAULTY">FAULTY</option>
+                        <option value="SCRAPPED">SCRAPPED</option>
+                    </select>
+                    <textarea name="specifications" placeholder="规格说明"></textarea>
+                    <button class="primary-button" type="submit">新增设备</button>
+                </form>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>资产编号</th>
+                            <th>名称</th>
+                            <th>状态</th>
+                        </tr>
+                        </thead>
+                        <tbody id="deviceTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel" id="user-panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">User</p>
+                        <h3>用户管理</h3>
+                    </div>
+                    <button class="ghost-button" id="refreshUsersButton" type="button">刷新用户</button>
+                </div>
+
+                <form class="form-grid" id="userForm">
+                    <input name="username" placeholder="用户名" required>
+                    <input name="password" placeholder="密码" required>
+                    <input name="realName" placeholder="真实姓名" required>
+                    <input name="email" type="email" placeholder="邮箱">
+                    <select name="role" required>
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="TEACHER">TEACHER</option>
+                        <option value="STUDENT">STUDENT</option>
+                    </select>
+                    <button class="primary-button" type="submit">新增用户</button>
+                </form>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户名</th>
+                            <th>姓名</th>
+                            <th>角色</th>
+                        </tr>
+                        </thead>
+                        <tbody id="userTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <section class="panel" id="borrow-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Borrow</p>
+                    <h3>领用流程演示</h3>
+                </div>
+                <button class="ghost-button" id="refreshBorrowRecordsButton" type="button">刷新记录</button>
+            </div>
+
+            <form class="form-grid" id="borrowForm">
+                <input name="deviceId" type="number" placeholder="设备ID" required>
+                <input name="borrowerId" type="number" placeholder="用户ID" required>
+                <input name="borrowDate" type="date" required>
+                <textarea name="borrowReason" placeholder="借用原因" required></textarea>
+                <button class="primary-button" type="submit">提交领用申请</button>
+            </form>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>记录ID</th>
+                        <th>设备ID</th>
+                        <th>用户ID</th>
+                        <th>状态</th>
+                        <th>借用日期</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="borrowTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Ranking</p>
+                    <h3>排行榜</h3>
+                </div>
+                <button class="ghost-button" id="refreshRankingsButton" type="button">刷新排行</button>
+            </div>
+
+            <div class="ranking-grid">
+                <div class="ranking-card">
+                    <h4>设备借用次数排行</h4>
+                    <ul id="deviceRankingList" class="ranking-list"></ul>
+                </div>
+                <div class="ranking-card">
+                    <h4>用户借用次数排行</h4>
+                    <ul id="userRankingList" class="ranking-list"></ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="message-bar" id="messageBar">系统已就绪。</section>
+    </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
