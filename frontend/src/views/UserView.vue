@@ -1,32 +1,35 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { changePassword, createBorrowRecord, fetchDashboard, returnBorrowRecord } from "../services/api";
+import { cancelExperimentBooking, changePassword, createExperimentBooking, fetchUserWorkspace } from "../services/api";
 import { clearSession, getSession } from "../services/session";
 
 const router = useRouter();
 const session = getSession();
 const loading = ref(false);
-const message = ref("用户界面已就绪");
+const message = ref("教师实验预约工作台已就绪。");
 const messageColor = ref("secondary");
 const snackbarVisible = ref(false);
-const borrowDialogVisible = ref(false);
+const bookingDialogVisible = ref(false);
 const passwordDialogVisible = ref(false);
-const selectedDevice = ref(null);
+const selectedExperiment = ref(null);
 
-const dashboard = reactive({
-  devices: [],
-  borrowRecords: []
+const workspace = reactive({
+  experiments: [],
+  bookings: []
 });
 
 const filters = reactive({
   keyword: "",
-  status: "IDLE"
+  category: "ALL"
 });
 
-const borrowForm = reactive({
-  borrowReason: "",
-  borrowDate: todayString()
+const bookingForm = reactive({
+  experimentCount: 1,
+  participantCount: 1,
+  startDate: "",
+  startTime: "09:00",
+  remark: ""
 });
 
 const passwordForm = reactive({
@@ -35,23 +38,23 @@ const passwordForm = reactive({
   confirmPassword: ""
 });
 
-const currentUserBorrowRecords = computed(() =>
-  dashboard.borrowRecords.filter((record) => record.borrower?.id === session?.id)
-);
-
-const availableDevices = computed(() =>
-  dashboard.devices.filter((device) => {
+const visibleExperiments = computed(() =>
+  workspace.experiments.filter((experiment) => {
     const keyword = filters.keyword.trim().toLowerCase();
     const matchesKeyword =
       keyword === "" ||
-      [device.assetNumber, device.name, device.model, device.manufacturer]
+      [experiment.name, experiment.code, experiment.category, experiment.location]
         .filter(Boolean)
         .some((value) => value.toLowerCase().includes(keyword));
-
-    const matchesStatus = filters.status === "ALL" || device.status === filters.status;
-    return matchesKeyword && matchesStatus;
+    const matchesCategory = filters.category === "ALL" || experiment.category === filters.category;
+    return matchesKeyword && matchesCategory;
   })
 );
+
+const categoryOptions = computed(() => [
+  "ALL",
+  ...new Set(workspace.experiments.map((item) => item.category).filter(Boolean))
+]);
 
 function todayString() {
   return new Date().toISOString().slice(0, 10);
@@ -63,6 +66,14 @@ function resetPasswordForm() {
   passwordForm.confirmPassword = "";
 }
 
+function resetBookingForm() {
+  bookingForm.experimentCount = 1;
+  bookingForm.participantCount = 1;
+  bookingForm.startDate = todayString();
+  bookingForm.startTime = "09:00";
+  bookingForm.remark = "";
+}
+
 function setNotice(text, color = "secondary") {
   message.value = text;
   messageColor.value = color;
@@ -70,11 +81,15 @@ function setNotice(text, color = "secondary") {
 }
 
 async function loadAll() {
+  if (!session) {
+    return;
+  }
+
   loading.value = true;
   try {
-    const data = await fetchDashboard();
-    dashboard.devices = data.devices;
-    dashboard.borrowRecords = data.borrowRecords;
+    const data = await fetchUserWorkspace(session.id);
+    workspace.experiments = data.experiments;
+    workspace.bookings = data.bookings;
   } catch (error) {
     setNotice(error.response?.data?.error || error.message, "error");
   } finally {
@@ -82,11 +97,13 @@ async function loadAll() {
   }
 }
 
-function openBorrowDialog(device) {
-  selectedDevice.value = device;
-  borrowForm.borrowReason = "";
-  borrowForm.borrowDate = todayString();
-  borrowDialogVisible.value = true;
+function openBookingDialog(experiment) {
+  selectedExperiment.value = experiment;
+  resetBookingForm();
+  if (experiment.bookableTimeSlots) {
+    bookingForm.startTime = experiment.bookableTimeSlots.split(",")[0].trim();
+  }
+  bookingDialogVisible.value = true;
 }
 
 function openPasswordDialog() {
@@ -94,32 +111,40 @@ function openPasswordDialog() {
   passwordDialogVisible.value = true;
 }
 
-async function submitBorrowRecord() {
-  if (!session || !selectedDevice.value) {
-    setNotice("缺少用户或设备信息", "error");
+async function submitExperimentBooking() {
+  if (!session || !selectedExperiment.value) {
+    setNotice("缺少用户或实验信息。", "error");
     return;
   }
 
   try {
-    await createBorrowRecord({
-      deviceId: selectedDevice.value.id,
-      borrowerId: session.id,
-      borrowReason: borrowForm.borrowReason,
-      borrowDate: borrowForm.borrowDate
+    const startDateTime = new Date(`${bookingForm.startDate}T${bookingForm.startTime}:00`);
+    const endDateTime = new Date(startDateTime.getTime() + selectedExperiment.value.durationMinutes * 60000);
+    const startTime = formatLocalDateTime(startDateTime);
+    const endTime = formatLocalDateTime(endDateTime);
+
+    await createExperimentBooking({
+      experimentId: selectedExperiment.value.id,
+      userId: session.id,
+      experimentCount: Number(bookingForm.experimentCount),
+      participantCount: Number(bookingForm.participantCount),
+      startTime,
+      endTime,
+      remark: bookingForm.remark
     });
-    borrowDialogVisible.value = false;
+    bookingDialogVisible.value = false;
     await loadAll();
-    setNotice("领用申请已提交", "success");
+    setNotice("实验预约已提交。", "success");
   } catch (error) {
     setNotice(error.response?.data?.error || error.message, "error");
   }
 }
 
-async function submitReturn(recordId) {
+async function submitCancelBooking(recordId) {
   try {
-    await returnBorrowRecord(recordId);
+    await cancelExperimentBooking(recordId);
     await loadAll();
-    setNotice(`记录 ${recordId} 已归还`, "success");
+    setNotice(`预约 ${recordId} 已取消。`, "success");
   } catch (error) {
     setNotice(error.response?.data?.error || error.message, "error");
   }
@@ -130,23 +155,24 @@ async function submitPasswordChange() {
     await changePassword(session.id, { ...passwordForm });
     passwordDialogVisible.value = false;
     resetPasswordForm();
-    setNotice("密码修改成功，请使用新密码重新登录", "success");
+    setNotice("密码修改成功，请使用新密码重新登录。", "success");
   } catch (error) {
     setNotice(error.response?.data?.error || error.message, "error");
   }
 }
 
-function canReturn(status) {
-  return status === "APPROVED";
+function canCancel(status) {
+  return status === "PENDING" || status === "BOOKED";
 }
 
-function statusColor(status) {
-  if (status === "PENDING") return "warning";
-  if (status === "APPROVED" || status === "IDLE") return "success";
-  if (status === "REJECTED" || status === "FAULTY") return "error";
-  if (status === "RETURNED") return "info";
-  if (status === "IN_USE") return "warning";
-  return "secondary";
+function formatLocalDateTime(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  const seconds = String(date.getSeconds()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
 }
 
 function logout() {
@@ -154,7 +180,10 @@ function logout() {
   router.push("/login");
 }
 
-onMounted(loadAll);
+onMounted(() => {
+  resetBookingForm();
+  loadAll();
+});
 </script>
 
 <template>
@@ -166,14 +195,14 @@ onMounted(loadAll);
             <div class="brand-chip">LS</div>
             <div>
               <div class="text-h5 font-weight-bold">Lab System</div>
-              <div class="text-body-2 drawer-subtitle">用户界面</div>
+              <div class="text-body-2 drawer-subtitle">教师预约工作台</div>
             </div>
           </div>
         </div>
 
         <div class="px-4 pb-4">
           <v-sheet class="user-identity pa-4" rounded="xl">
-            <div class="text-overline">当前用户</div>
+            <div class="text-overline">当前教师</div>
             <div class="text-h6 font-weight-bold">{{ session?.realName || session?.username }}</div>
             <div class="text-body-2 text-medium-emphasis">{{ session?.username }} / {{ session?.role }}</div>
           </v-sheet>
@@ -197,14 +226,16 @@ onMounted(loadAll);
           <v-sheet class="hero pa-6 pa-md-8">
             <div class="hero-grid">
               <div>
-                <div class="hero-eyebrow">User Workspace</div>
-                <h1 class="hero-title">设备浏览与领用申请</h1>
-                <p class="hero-copy">从设备列表中直接发起领用申请，系统会自动带入当前用户与当天日期。</p>
+                <div class="hero-eyebrow">Teacher Workspace</div>
+                <h1 class="hero-title">按实验模板发起预约</h1>
+                <p class="hero-copy">
+                  选择实验、预约时段和实验套数，系统会自动按模板计算设备需求，并根据是否需要审批决定预约状态。
+                </p>
               </div>
               <div class="hero-panel">
-                <div class="hero-panel-label">当前身份</div>
+                <div class="hero-panel-label">我的入口</div>
                 <div class="hero-panel-title">{{ session?.realName || session?.username }}</div>
-                <div class="hero-panel-hint">当前用户只看到自己的领用记录，不再手动输入用户 ID。</div>
+                <div class="hero-panel-hint">本页只展示已启用实验以及当前教师自己的预约记录。</div>
               </div>
             </div>
           </v-sheet>
@@ -213,37 +244,39 @@ onMounted(loadAll);
             <v-row>
               <v-col cols="12" lg="8">
                 <v-card class="content-card">
-                  <v-card-title>可申请设备</v-card-title>
+                  <v-card-title>可预约实验</v-card-title>
                   <v-card-text>
                     <div class="toolbar-grid mb-4">
                       <v-text-field
                         v-model="filters.keyword"
-                        label="搜索设备名称 / 编号 / 型号"
+                        label="搜索实验名称 / 编号 / 地点"
                         prepend-inner-icon="mdi-magnify"
                         hide-details
                       />
                       <v-select
-                        v-model="filters.status"
-                        label="按设备状态筛选"
-                        :items="['ALL', 'IDLE', 'IN_USE', 'FAULTY', 'SCRAPPED']"
+                        v-model="filters.category"
+                        label="按分类筛选"
+                        :items="categoryOptions"
                         hide-details
                       />
                     </div>
 
                     <v-row>
-                      <v-col v-for="device in availableDevices" :key="device.id" cols="12" md="6">
+                      <v-col v-for="experiment in visibleExperiments" :key="experiment.id" cols="12" md="6">
                         <v-card class="device-browser-card" variant="outlined">
                           <v-card-text>
-                            <div class="text-overline">{{ device.assetNumber }}</div>
-                            <div class="text-h6 font-weight-bold">{{ device.name }}</div>
-                            <div class="text-body-2 text-medium-emphasis mt-1">
-                              {{ device.model || "未填写型号" }} / {{ device.manufacturer || "未填写制造商" }}
+                            <div class="text-overline">{{ experiment.code }} / {{ experiment.category || "未分类" }}</div>
+                            <div class="text-h6 font-weight-bold">{{ experiment.name }}</div>
+                            <div class="text-body-2 text-medium-emphasis mt-1">{{ experiment.summary || "暂无简介" }}</div>
+                            <div class="mt-4 d-flex flex-column ga-2 text-body-2">
+                              <div>时长：{{ experiment.durationMinutes }} 分钟</div>
+                              <div>地点：{{ experiment.location }}</div>
+                              <div>设备需求：{{ experiment.requirements?.length || 0 }} 项</div>
+                              <div>审批方式：{{ experiment.approvalRequired ? "需要管理员审批" : "提交即预约成功" }}</div>
+                              <div>可预约时段：{{ experiment.bookableTimeSlots || "未设置" }}</div>
                             </div>
-                            <div class="mt-4 d-flex align-center justify-space-between">
-                              <v-chip size="small" :color="statusColor(device.status)" variant="tonal">{{ device.status }}</v-chip>
-                              <v-btn color="primary" size="small" :disabled="device.status !== 'IDLE'" @click="openBorrowDialog(device)">
-                                申请领用
-                              </v-btn>
+                            <div class="mt-4">
+                              <v-btn color="primary" size="small" @click="openBookingDialog(experiment)">发起预约</v-btn>
                             </div>
                           </v-card-text>
                         </v-card>
@@ -255,28 +288,26 @@ onMounted(loadAll);
 
               <v-col cols="12" lg="4">
                 <v-card class="content-card">
-                  <v-card-title>我的申请记录</v-card-title>
+                  <v-card-title>我的实验预约</v-card-title>
                   <v-card-text>
                     <v-list lines="three">
                       <v-list-item
-                        v-for="record in currentUserBorrowRecords"
+                        v-for="record in workspace.bookings"
                         :key="record.id"
-                        :title="record.device?.name || `设备 ${record.device?.id}`"
-                        :subtitle="`日期：${record.borrowDate?.slice(0, 10)} · 状态：${record.status}`"
+                        :title="record.experimentName"
+                        :subtitle="`${record.startTime?.replace('T', ' ')} · ${record.bookingStatus}`"
                       >
                         <template #append>
                           <div class="d-flex align-center ga-2">
-                            <v-chip size="small" :color="statusColor(record.status)" variant="tonal">
-                              {{ record.status }}
-                            </v-chip>
+                            <v-chip size="small" variant="tonal">{{ record.approvalStatus }}</v-chip>
                             <v-btn
-                              v-if="canReturn(record.status)"
+                              v-if="canCancel(record.bookingStatus)"
                               size="small"
                               color="warning"
                               variant="tonal"
-                              @click="submitReturn(record.id)"
+                              @click="submitCancelBooking(record.id)"
                             >
-                              归还
+                              取消
                             </v-btn>
                           </div>
                         </template>
@@ -288,24 +319,27 @@ onMounted(loadAll);
             </v-row>
           </section>
 
-          <v-dialog v-model="borrowDialogVisible" max-width="560">
+          <v-dialog v-model="bookingDialogVisible" max-width="620">
             <v-card class="content-card">
-              <v-card-title>提交领用申请</v-card-title>
+              <v-card-title>提交实验预约</v-card-title>
               <v-card-text>
                 <v-alert type="info" variant="tonal" class="mb-4">
-                  当前设备：{{ selectedDevice?.name }} / {{ selectedDevice?.assetNumber }}<br />
-                  当前用户：{{ session?.realName || session?.username }}
+                  当前实验：{{ selectedExperiment?.name }} / {{ selectedExperiment?.code }}<br />
+                  预约教师：{{ session?.realName || session?.username }}
                 </v-alert>
 
                 <v-row>
-                  <v-col cols="12"><v-text-field v-model="borrowForm.borrowDate" label="借用日期" type="date" /></v-col>
-                  <v-col cols="12"><v-textarea v-model="borrowForm.borrowReason" label="借用原因" rows="4" /></v-col>
+                  <v-col cols="12" md="6"><v-text-field v-model="bookingForm.startDate" label="预约日期" type="date" /></v-col>
+                  <v-col cols="12" md="6"><v-text-field v-model="bookingForm.startTime" label="开始时间" type="time" /></v-col>
+                  <v-col cols="12" md="6"><v-text-field v-model="bookingForm.experimentCount" label="实验套数" type="number" /></v-col>
+                  <v-col cols="12" md="6"><v-text-field v-model="bookingForm.participantCount" label="参与人数" type="number" /></v-col>
+                  <v-col cols="12"><v-textarea v-model="bookingForm.remark" label="备注" rows="3" /></v-col>
                 </v-row>
               </v-card-text>
               <v-card-actions class="px-6 pb-6">
                 <v-spacer />
-                <v-btn variant="text" @click="borrowDialogVisible = false">取消</v-btn>
-                <v-btn color="primary" @click="submitBorrowRecord">确认提交</v-btn>
+                <v-btn variant="text" @click="bookingDialogVisible = false">取消</v-btn>
+                <v-btn color="primary" @click="submitExperimentBooking">确认提交</v-btn>
               </v-card-actions>
             </v-card>
           </v-dialog>

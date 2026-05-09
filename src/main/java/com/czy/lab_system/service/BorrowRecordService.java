@@ -4,7 +4,6 @@ import com.czy.lab_system.dto.CreateBorrowRecordRequest;
 import com.czy.lab_system.entity.BorrowRecord;
 import com.czy.lab_system.entity.BorrowStatus;
 import com.czy.lab_system.entity.Device;
-import com.czy.lab_system.entity.DeviceStatus;
 import com.czy.lab_system.entity.User;
 import com.czy.lab_system.repository.BorrowRecordRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +30,10 @@ public class BorrowRecordService {
         Long userId = request.getBorrowerId();
         Device device = deviceService.getDeviceById(deviceId);
         User borrower = userService.getUserById(userId);
+
+        if (!deviceService.isOperational(device)) {
+            throw new RuntimeException("Device is not available for borrowing");
+        }
 
         if (borrowRecordRepository.existsByDeviceAndStatusIn(
                 device,
@@ -71,7 +74,6 @@ public class BorrowRecordService {
         validatePendingStatus(borrowRecord);
 
         borrowRecord.setStatus(BorrowStatus.APPROVED);
-        deviceService.updateDeviceStatus(borrowRecord.getDevice().getId(), DeviceStatus.IN_USE);
 
         return borrowRecordRepository.save(borrowRecord);
     }
@@ -93,7 +95,6 @@ public class BorrowRecordService {
 
         borrowRecord.setStatus(BorrowStatus.RETURNED);
         borrowRecord.setReturnDate(new Date());
-        deviceService.updateDeviceStatus(borrowRecord.getDevice().getId(), DeviceStatus.IDLE);
 
         return borrowRecordRepository.save(borrowRecord);
     }

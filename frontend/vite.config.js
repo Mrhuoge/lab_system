@@ -14,7 +14,9 @@ export default defineConfig({
       "/device": "http://localhost:8080",
       "/user": "http://localhost:8080",
       "/borrow-record": "http://localhost:8080",
-      "/admin": "http://localhost:8080"
+      "/admin": "http://localhost:8080",
+      "/experiment": "http://localhost:8080",
+      "/experiment-booking": "http://localhost:8080"
     }
   }
 });

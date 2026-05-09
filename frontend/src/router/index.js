@@ -24,7 +24,7 @@ const router = createRouter({
     {
       path: "/user",
       component: UserView,
-      meta: { requiresAuth: true, role: "USER" }
+      meta: { requiresAuth: true, role: "TEACHER" }
     }
   ]
 });
@@ -47,8 +47,13 @@ router.beforeEach((to) => {
     return "/user";
   }
 
-  if (to.meta.role === "USER" && session.role === "ADMIN") {
+  if (to.meta.role === "TEACHER" && session.role === "ADMIN") {
     return "/admin";
+  }
+
+  if (to.meta.role === "TEACHER" && session.role !== "TEACHER") {
+    clearSession();
+    return "/login";
   }
 
   if (!["ADMIN", "TEACHER", "STUDENT"].includes(session.role)) {

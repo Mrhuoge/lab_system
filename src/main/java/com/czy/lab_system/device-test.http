@@ -8,7 +8,7 @@ Content-Type: application/json
   "model": "TDS2024",
   "manufacturer": "Tektronix",
   "purchaseDate": "2026-04-06",
-  "status": "IDLE",
+  "status": "AVAILABLE",
   "specifications": "200MHz"
 }
 
@@ -22,7 +22,7 @@ Content-Type: application/json
   "model": "AFG1062",
   "manufacturer": "Tektronix",
   "purchaseDate": "2026-04-01",
-  "status": "IN_USE",
+  "status": "MAINTENANCE",
   "specifications": "60MHz"
 }
 
@@ -36,7 +36,7 @@ GET http://localhost:8080/device/id/1
 GET http://localhost:8080/device/asset/EQ-001
 
 ### 按状态查询设备
-GET http://localhost:8080/device/status/IDLE
+GET http://localhost:8080/device/status/AVAILABLE
 
 ### 按名称模糊查询设备
 GET http://localhost:8080/device/search?name=scope
@@ -63,7 +63,7 @@ Content-Type: application/json
   "model": "TDS2024C",
   "manufacturer": "Tektronix",
   "purchaseDate": "2026-04-06",
-  "status": "IDLE",
+  "status": "AVAILABLE",
   "specifications": "200MHz updated"
 }
 
@@ -94,7 +94,7 @@ Content-Type: application/json
   "model": "D-01",
   "manufacturer": "Test",
   "purchaseDate": "2026-04-06",
-  "status": "IDLE",
+  "status": "AVAILABLE",
   "specifications": "duplicate"
 }
 

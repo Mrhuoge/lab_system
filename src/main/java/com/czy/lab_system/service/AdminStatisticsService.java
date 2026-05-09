@@ -3,9 +3,13 @@ package com.czy.lab_system.service;
 import com.czy.lab_system.entity.BorrowRecord;
 import com.czy.lab_system.entity.BorrowStatus;
 import com.czy.lab_system.entity.Device;
+import com.czy.lab_system.entity.ExperimentApprovalStatus;
+import com.czy.lab_system.entity.ExperimentBookingStatus;
 import com.czy.lab_system.entity.User;
 import com.czy.lab_system.repository.BorrowRecordRepository;
 import com.czy.lab_system.repository.DeviceRepository;
+import com.czy.lab_system.repository.ExperimentBookingRepository;
+import com.czy.lab_system.repository.ExperimentRepository;
 import com.czy.lab_system.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,6 +32,12 @@ public class AdminStatisticsService {
     @Autowired
     private BorrowRecordRepository borrowRecordRepository;
 
+    @Autowired
+    private ExperimentRepository experimentRepository;
+
+    @Autowired
+    private ExperimentBookingRepository experimentBookingRepository;
+
     public Map<String, Object> getDashboardStatistics() {
         Map<String, Object> statistics = new LinkedHashMap<>();
 
@@ -38,6 +48,12 @@ public class AdminStatisticsService {
         statistics.put("approvedBorrowCount", borrowRecordRepository.findByStatus(BorrowStatus.APPROVED).size());
         statistics.put("returnedBorrowCount", borrowRecordRepository.findByStatus(BorrowStatus.RETURNED).size());
         statistics.put("rejectedBorrowCount", borrowRecordRepository.findByStatus(BorrowStatus.REJECTED).size());
+        statistics.put("experimentCount", experimentRepository.count());
+        statistics.put("experimentBookingCount", experimentBookingRepository.count());
+        statistics.put("pendingExperimentBookingCount", experimentBookingRepository.findByBookingStatus(ExperimentBookingStatus.PENDING).size());
+        statistics.put("bookedExperimentCount", experimentBookingRepository.findByBookingStatus(ExperimentBookingStatus.BOOKED).size());
+        statistics.put("completedExperimentCount", experimentBookingRepository.findByBookingStatus(ExperimentBookingStatus.COMPLETED).size());
+        statistics.put("rejectedExperimentBookingCount", experimentBookingRepository.findByBookingStatus(ExperimentBookingStatus.REJECTED).size());
         statistics.put("topBorrowedDevices", getTopBorrowedDevices());
         statistics.put("topBorrowUsers", getTopBorrowUsers());
 

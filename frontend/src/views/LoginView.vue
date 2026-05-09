@@ -6,7 +6,7 @@ import { saveSession } from "../services/session";
 
 const router = useRouter();
 const loading = ref(false);
-const message = ref("请输入用户名和密码登录");
+const message = ref("请输入用户名和密码登录系统。");
 const messageColor = ref("secondary");
 const registerVisible = ref(false);
 
@@ -20,7 +20,7 @@ const registerForm = reactive({
   password: "",
   realName: "",
   email: "",
-  role: "STUDENT"
+  role: "TEACHER"
 });
 
 async function submitLogin() {
@@ -45,7 +45,7 @@ async function submitRegister() {
     registerVisible.value = false;
     form.username = registerForm.username;
     form.password = registerForm.password;
-    message.value = "注册成功，请使用新账号登录";
+    message.value = "注册成功，请使用新账号登录。";
     messageColor.value = "success";
   } catch (error) {
     message.value = error.response?.data?.error || error.message;
@@ -64,14 +64,14 @@ async function submitRegister() {
           <div class="login-grid">
             <div class="login-promo">
               <div class="login-badge">Lab System</div>
-              <h1 class="login-title">实验室设备管理系统</h1>
+              <h1 class="login-title">实验室设备与实验预约系统</h1>
               <p class="login-copy">
-                你现在可以直接注册普通用户账号，再使用用户名和密码登录系统。
+                管理员可以维护设备、实验模板和预约审批。教师可以按实验模板发起预约，系统会自动校验设备可用量和预约时段。
               </p>
               <div class="login-points">
-                <div>管理员进入后台总览、设备管理、用户管理和审批中心。</div>
-                <div>教师和学生进入用户侧设备浏览与申请界面。</div>
-                <div>公开注册仅允许创建教师或学生账号。</div>
+                <div>管理员端：设备管理、实验管理、预约审批、统计概览。</div>
+                <div>教师端：实验浏览、查看详情、提交预约、管理我的实验。</div>
+                <div>公开注册默认创建教师账号，不开放管理员自助注册。</div>
               </div>
             </div>
 
@@ -93,7 +93,7 @@ async function submitRegister() {
                 </v-alert>
               </v-card-text>
               <v-card-actions class="px-6 pb-6">
-                <v-btn variant="text" @click="registerVisible = true">注册账号</v-btn>
+                <v-btn variant="text" @click="registerVisible = true">注册教师账号</v-btn>
                 <v-spacer />
                 <v-btn color="primary" size="large" :loading="loading" @click="submitLogin">进入系统</v-btn>
               </v-card-actions>
@@ -104,7 +104,7 @@ async function submitRegister() {
 
       <v-dialog v-model="registerVisible" max-width="640">
         <v-card class="login-card">
-          <v-card-title class="text-h5">注册普通用户</v-card-title>
+          <v-card-title class="text-h5">注册普通账号</v-card-title>
           <v-card-text>
             <v-row>
               <v-col cols="12" md="6">
@@ -120,7 +120,7 @@ async function submitRegister() {
                 <v-text-field v-model="registerForm.email" label="邮箱" />
               </v-col>
               <v-col cols="12">
-                <v-select v-model="registerForm.role" label="角色" :items="['STUDENT', 'TEACHER']" />
+                <v-select v-model="registerForm.role" label="角色" :items="['TEACHER', 'STUDENT']" />
               </v-col>
             </v-row>
           </v-card-text>

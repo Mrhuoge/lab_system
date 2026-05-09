@@ -46,9 +46,37 @@ public class ApiExceptionHandler {
             status = HttpStatus.CONFLICT;
         } else if ("Device already has an active borrow record".equals(e.getMessage())) {
             status = HttpStatus.CONFLICT;
+        } else if ("Device is not available for borrowing".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
         } else if ("Username already exists".equals(e.getMessage())) {
             status = HttpStatus.CONFLICT;
         } else if ("Email already exists".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Experiment not found".equals(e.getMessage())) {
+            status = HttpStatus.NOT_FOUND;
+        } else if ("Experiment booking not found".equals(e.getMessage())) {
+            status = HttpStatus.NOT_FOUND;
+        } else if ("Experiment is disabled".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Only teachers can book experiments".equals(e.getMessage())) {
+            status = HttpStatus.FORBIDDEN;
+        } else if ("Experiment booking time is invalid".equals(e.getMessage())) {
+            status = HttpStatus.BAD_REQUEST;
+        } else if ("Requested time is outside the allowed booking slots".equals(e.getMessage())) {
+            status = HttpStatus.BAD_REQUEST;
+        } else if ("Experiment has no device requirements".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Insufficient device availability".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Experiment booking is not pending approval".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Experiment booking cannot be cancelled".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Experiment booking cannot be rejected".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Experiment booking cannot be completed".equals(e.getMessage())) {
+            status = HttpStatus.CONFLICT;
+        } else if ("Experiment code already exists".equals(e.getMessage())) {
             status = HttpStatus.CONFLICT;
         }
 

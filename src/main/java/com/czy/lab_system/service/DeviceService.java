@@ -52,8 +52,8 @@ public class DeviceService {
         Map<String, Object> statistics = new LinkedHashMap<>();
         Map<String, Long> statusCounts = new LinkedHashMap<>();
 
-        statusCounts.put("IN_USE", deviceRepository.countByStatus(DeviceStatus.IN_USE));
-        statusCounts.put("IDLE", deviceRepository.countByStatus(DeviceStatus.IDLE));
+        statusCounts.put("AVAILABLE", deviceRepository.countByStatus(DeviceStatus.AVAILABLE));
+        statusCounts.put("MAINTENANCE", deviceRepository.countByStatus(DeviceStatus.MAINTENANCE));
         statusCounts.put("FAULTY", deviceRepository.countByStatus(DeviceStatus.FAULTY));
         statusCounts.put("SCRAPPED", deviceRepository.countByStatus(DeviceStatus.SCRAPPED));
 
@@ -67,6 +67,10 @@ public class DeviceService {
         Device device = getDeviceById(id);
         device.setStatus(status);
         return deviceRepository.save(device);
+    }
+
+    public boolean isOperational(Device device) {
+        return device.getStatus() == DeviceStatus.AVAILABLE;
     }
 
     public Device updateDevice(Long id, Device device) {

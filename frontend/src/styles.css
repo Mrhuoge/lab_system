@@ -247,6 +247,11 @@ a {
   background: rgba(255, 253, 249, 0.96);
 }
 
+.requirement-card {
+  border: 1px solid rgba(73, 47, 23, 0.08);
+  background: rgba(252, 248, 241, 0.96);
+}
+
 @media (max-width: 960px) {
   .login-grid,
   .hero-grid {
